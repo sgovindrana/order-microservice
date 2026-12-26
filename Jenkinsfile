@@ -3,6 +3,9 @@ pipeline {
 
   environment {
     DOCKERHUB_CREDENTIALS = credentials('DOCKER_HUB_CREDENTIAL')
+    // stored in Jenkins > Manage Credentials as "Secret text"
+    SONAR_TOKEN = credentials('SONAR_TOKEN')
+    SONAR_HOST_URL = credentials('SONAR_HOST_URL')
     VERSION = "${env.BUILD_ID}"
 
   }
@@ -27,7 +30,7 @@ pipeline {
 
     stage('SonarQube Analysis') {
   steps {
-    sh 'mvn clean org.jacoco:jacoco-maven-plugin:prepare-agent install sonar:sonar -Dsonar.host.url=http://15.188.23.41:9000/ -Dsonar.login=squ_27b88e0a049fb1aae187c32d9f071f387d2224e9'
+    sh 'mvn clean org.jacoco:jacoco-maven-plugin:prepare-agent install sonar:sonar -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN'
   }
 }
 
@@ -35,13 +38,11 @@ pipeline {
    stage('Check code coverage') {
             steps {
                 script {
-                    def token = "squ_27b88e0a049fb1aae187c32d9f071f387d2224e9"
-                    def sonarQubeUrl = "http://15.188.23.41:9000/api"
                     def componentKey = "com.project:order"
                     def coverageThreshold = 60.0
 
                     def response = sh (
-                        script: "curl -H 'Authorization: Bearer ${token}' '${sonarQubeUrl}/measures/component?component=${componentKey}&metricKeys=coverage'",
+                        script: "curl -s -H \"Authorization: Bearer \$SONAR_TOKEN\" \"\$SONAR_HOST_URL/api/measures/component?component=${componentKey}&metricKeys=coverage\"",
                         returnStdout: true
                     ).trim()
 
